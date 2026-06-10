@@ -29,6 +29,19 @@ const createSession = async (req, res) => {
       return res.status(403).json({ message: 'Access denied: you do not own this course' });
     }
 
+    // Check if there's already an active session for this course
+    const activeSessionCheck = await db.query(
+      'SELECT id FROM sesi_kelas WHERE mata_kuliah_id = $1 AND aktif = TRUE',
+      [mata_kuliah_id]
+    );
+
+    if (activeSessionCheck.rows.length > 0) {
+      return res.status(409).json({ 
+        message: 'Conflict: An active session already exists for this course. Please close the previous session before creating a new one.',
+        active_session_id: activeSessionCheck.rows[0].id
+      });
+    }
+
     // Default dates
     const mulaiTime = mulai ? new Date(mulai) : new Date();
     const selesaiTime = selesai ? new Date(selesai) : new Date(mulaiTime.getTime() + 2 * 60 * 60 * 1000); // +2 hours

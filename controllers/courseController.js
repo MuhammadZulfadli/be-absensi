@@ -9,7 +9,19 @@ const db = require('../db');
 const getCourses = async (req, res) => {
   try {
     const result = await db.query(
-      'SELECT id, kode, nama, sks, created_at FROM mata_kuliah WHERE dosen_id = $1 ORDER BY created_at DESC',
+      `SELECT 
+         m.id, m.kode, m.nama, m.sks, m.created_at,
+         CASE 
+           WHEN COUNT(s.id) = 0 THEN 'belum_ada_sesi'
+           WHEN bool_or(s.aktif = true) THEN 'aktif'
+           ELSE 'selesai'
+         END as sesi_status,
+         MAX(s.mulai) as sesi_terakhir_at
+       FROM mata_kuliah m
+       LEFT JOIN sesi_kelas s ON m.id = s.mata_kuliah_id
+       WHERE m.dosen_id = $1
+       GROUP BY m.id
+       ORDER BY m.created_at DESC`,
       [req.user.id]
     );
     return res.json(result.rows);
